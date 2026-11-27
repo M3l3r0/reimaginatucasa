@@ -8,7 +8,8 @@
     "test": "node tests/e2e.mjs",
     "icons": "python3 scripts/make_icons.py",
     "fixtures": "python3 tests/make_fixtures.py",
-    "zip": "sh scripts/build-zip.sh"
+    "zip": "sh scripts/build-zip.sh",
+    "demo": "node tests/demo/record.mjs"
   },
   "license": "MIT"
 }
