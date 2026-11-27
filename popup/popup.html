@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reimagina tu casa</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon48.png" alt="" width="28" height="28">
+    <div class="title">
+      <strong>Reimagina tu casa</strong>
+      <small id="pageInfo">Idealista + Gemini</small>
+    </div>
+    <label class="switch" title="Activar / desactivar">
+      <input type="checkbox" id="enabled">
+      <span></span>
+    </label>
+  </header>
+
+  <section id="keyBox" class="card warn" hidden>
+    <p><b>Falta tu API key de Google.</b> Créala gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> y pégala aquí:</p>
+    <div class="row">
+      <input type="password" id="quickKey" placeholder="AIza…" autocomplete="off" spellcheck="false">
+      <button id="saveKey" class="primary">Guardar</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Estilo</h2>
+    <div id="styles" class="styles" role="radiogroup" aria-label="Estilo de decoración"></div>
+    <textarea id="customStyle" rows="2" placeholder="Describe tu estilo: p. ej. «casa de campo francesa con tonos salvia y madera clara»" hidden></textarea>
+  </section>
+
+  <section>
+    <h2>Intervención</h2>
+    <div id="levels" class="seg" role="radiogroup" aria-label="Nivel de intervención"></div>
+    <p id="levelHint" class="hint"></p>
+  </section>
+
+  <section>
+    <h2>Automático</h2>
+    <select id="autoMode">
+      <option value="detail">En la ficha de cada inmueble</option>
+      <option value="all">También en los listados (más gasto)</option>
+      <option value="off">Nunca (solo al pulsar ✨)</option>
+    </select>
+  </section>
+
+  <section id="pageActions" class="actions" hidden>
+    <button id="processVisible" class="primary">✨ Decorar fotos visibles</button>
+    <div class="seg small">
+      <button data-view="original">Original</button>
+      <button data-view="decorated">Decorada</button>
+    </div>
+  </section>
+  <p id="pageStatus" class="hint center"></p>
+
+  <footer>
+    <span id="stats">—</span>
+    <a href="#" id="openOptions">Opciones ⚙︎</a>
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

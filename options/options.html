@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opciones · Reimagina tu casa</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header>
+      <img src="../icons/icon128.png" alt="" width="56" height="56">
+      <div>
+        <h1>Reimagina tu casa</h1>
+        <p>Redecora con IA las fotos de Idealista mientras navegas. Las fotos se envían directamente desde tu navegador a la API de Google con tu clave; nada pasa por servidores de terceros.</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>1 · Tu API key de Google</h2>
+      <p class="hint">Créala en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → Get API key</a>. Los modelos de imagen (Nano Banana) requieren tener la <b>facturación activada</b> en el proyecto. La clave se guarda solo en este navegador (no se sincroniza).</p>
+      <div class="row">
+        <input type="password" id="apiKey" placeholder="AIza…" autocomplete="off" spellcheck="false">
+        <button id="toggleKey" title="Mostrar / ocultar">👁</button>
+        <button id="testKey" class="primary">Probar clave</button>
+      </div>
+      <p id="keyResult" class="result"></p>
+    </section>
+
+    <section class="card">
+      <h2>2 · Modelo de imagen</h2>
+      <div class="row">
+        <select id="model"></select>
+        <button id="detectModels">Detectar modelos de mi cuenta</button>
+      </div>
+      <p class="hint">Si el modelo elegido no está disponible para tu clave, la extensión prueba automáticamente alternativas (Nano Banana 2 → Pro → Nano Banana).</p>
+      <div class="grid">
+        <label>Resolución de salida
+          <select id="imageSize">
+            <option value="auto">Automática (la del modelo)</option>
+            <option value="1K">1K (más rápida y barata)</option>
+            <option value="2K">2K</option>
+            <option value="4K">4K (solo modelos Pro)</option>
+          </select>
+        </label>
+        <label>Coste estimado por imagen (USD)
+          <input type="number" id="costPerImage" min="0" step="0.001" placeholder="auto">
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3 · Tus gustos</h2>
+      <label>Preferencias personales (se añaden a cada prompt)
+        <textarea id="notes" rows="3" placeholder="Ej.: tengo un perro grande, me encantan las plantas y la madera clara, necesito un rincón de teletrabajo, presupuesto medio, nada de dorados."></textarea>
+      </label>
+      <label class="check"><input type="checkbox" id="includeOutdoor"> Decorar también terrazas, balcones y jardines</label>
+      <label class="check"><input type="checkbox" id="classify"> Detectar automáticamente el tipo de foto y omitir planos, fachadas y vistas (ahorra dinero)</label>
+      <label class="sub">Modelo de clasificación (texto, muy barato)
+        <input type="text" id="classifierModel" spellcheck="false">
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>4 · Automatismo y gasto</h2>
+      <div class="grid">
+        <label>Modo automático
+          <select id="autoMode">
+            <option value="detail">En la ficha de cada inmueble</option>
+            <option value="all">También en listados</option>
+            <option value="off">Nunca (solo manual)</option>
+          </select>
+        </label>
+        <label>Máx. fotos automáticas por página
+          <input type="number" id="maxAutoPerPage" min="0" max="100">
+        </label>
+        <label>Límite diario de imágenes (0 = sin límite)
+          <input type="number" id="dailyLimit" min="0" max="5000">
+        </label>
+        <label>Generaciones en paralelo
+          <input type="number" id="concurrency" min="1" max="6">
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="showStatusPill"> Mostrar la barra flotante de estado en Idealista</label>
+      <p id="statsLine" class="hint"></p>
+    </section>
+
+    <section class="card">
+      <h2>Caché</h2>
+      <p class="hint">Las imágenes generadas se guardan localmente para no pagar dos veces por la misma foto con el mismo estilo.</p>
+      <div class="row">
+        <span id="cacheInfo" class="grow">—</span>
+        <button id="clearCache">Vaciar caché</button>
+      </div>
+    </section>
+
+    <details class="card">
+      <summary>Avanzado</summary>
+      <label>Endpoint de la API
+        <input type="text" id="apiBase" spellcheck="false">
+      </label>
+      <label>Vista previa del prompt (con el estilo actual, para un salón)
+        <textarea id="promptPreview" rows="14" readonly></textarea>
+      </label>
+    </details>
+
+    <p id="saved" class="saved" aria-live="polite"></p>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

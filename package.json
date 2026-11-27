@@ -1,0 +1,14 @@
+{
+  "name": "reimagina-tu-casa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Extensión de Chrome que redecora con Gemini (Nano Banana) las fotos de Idealista mientras navegas.",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/e2e.mjs",
+    "icons": "python3 scripts/make_icons.py",
+    "fixtures": "python3 tests/make_fixtures.py",
+    "zip": "sh scripts/build-zip.sh"
+  },
+  "license": "MIT"
+}
