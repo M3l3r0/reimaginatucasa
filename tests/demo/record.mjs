@@ -24,6 +24,23 @@ fs.mkdirSync(FRAMES, { recursive: true });
 fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Locución opcional (tests/demo/voice.py → out/voice/voice.json): cada escena dura al menos lo que su frase.
+const VOICE_DIR = process.env.DEMO_VOICE_DIR || path.join(OUT_DIR, 'voice');
+const voice = fs.existsSync(path.join(VOICE_DIR, 'voice.json')) ? JSON.parse(fs.readFileSync(path.join(VOICE_DIR, 'voice.json'), 'utf8')) : null;
+const spoken = [];
+let speaking = null;
+function say(name) {
+  if (!voice) return;
+  spoken.push({ name, wall: Date.now() / 1000 });
+  speaking = Date.now() + voice.durations[name] * 1000;
+}
+async function waitVoice(extra = 250) {
+  if (speaking) {
+    const ms = speaking - Date.now() + extra;
+    if (ms > 0) await sleep(ms);
+  }
+}
 const ROOMS = ['salon', 'dormitorio', 'comedor'];
 
 // ---------- 1. Ilustraciones ----------
@@ -242,25 +259,33 @@ const mark = (label) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)}s  
 
 // Escena 1 · Portada
 mark('portada');
+await sleep(300);
+say('intro_a');
 await sleep(2000);
+await waitVoice(350);
 await page.evaluate(() => window.__demo.brand());
+say('intro_b');
 await sleep(1900);
+await waitVoice(450);
 await page.evaluate(() => window.__demo.hideTitle());
 await sleep(500);
 
 // Escena 2 · Decoración automática
 mark('auto');
 await cap('Navega por Idealista como siempre…');
+say('auto');
 await sw.evaluate(() => chrome.storage.local.set({ autoMode: 'detail' }));
 await moveTo(900, 640, 20);
 await sleep(1000);
 await cap('…y la IA <em>decora cada foto</em> al instante ✨');
 await allDecorated();
 await sleep(1300);
+await waitVoice(300);
 
 // Escena 3 · Antes / después
 mark('comparador');
 await cap('Compara el <em>antes y el después</em>', true);
+say('compare');
 const g0 = await center('#g0');
 await moveTo(g0.x - 120, g0.y + 40, 30);
 await sleep(350);
@@ -285,6 +310,7 @@ await sleep(300);
 // Escena 4 · Cambiar de estilo
 mark('estilo');
 await cap('Elige tu estilo: <em>nórdico, japandi, mediterráneo…</em>');
+say('style');
 await moveTo(1180, 30, 24);
 await page.evaluate((src) => window.__demo.pop(src), popNordico.src);
 await sleep(700);
@@ -301,10 +327,12 @@ await moveTo(700, 600, 26);
 await page.waitForFunction(() => document.querySelectorAll('img.rtc-working').length > 0, null, { timeout: 5000 }).catch(() => {});
 await allDecorated();
 await sleep(1200);
+await waitVoice(300);
 
 // Escena 5 · Original ↔ decorada
 mark('toggle');
 await cap('Original ↔ decorada, <em>en un clic</em>');
+say('toggle');
 const orig = await center('#rtc-root .pill button[data-p="original"]');
 await moveTo(orig.x, orig.y, 26);
 await sleep(200);
@@ -315,14 +343,19 @@ await moveTo(deco.x, deco.y, 10);
 await sleep(150);
 await page.mouse.click(deco.x, deco.y);
 await sleep(1300);
+await waitVoice(300);
 
 // Escena 6 · Cierre
 mark('cierre');
 await cap(null);
 await page.evaluate(() => window.__demo.end());
-await sleep(3600);
+await sleep(400);
+say('end');
+await sleep(3200);
+await waitVoice(1200);
 mark('fin');
 
+const stopWall = Date.now() / 1000;
 await cdp.send('Page.stopScreencast');
 await sleep(200);
 await context.close();
@@ -331,17 +364,52 @@ server.close();
 // ---------- 8. Montaje con ffmpeg ----------
 const list = [];
 for (let i = 0; i < frames.length; i++) {
-  const dur = i < frames.length - 1 ? Math.max(0.001, frames[i + 1].t - frames[i].t) : 0.5;
+  // El último fotograma (pantalla estática) dura hasta que paramos de grabar.
+  const dur = i < frames.length - 1 ? Math.max(0.001, frames[i + 1].t - frames[i].t) : Math.max(0.5, stopWall - frames[i].t);
   list.push(`file '${frames[i].file}'`, `duration ${dur.toFixed(4)}`);
 }
 list.push(`file '${frames[frames.length - 1].file}'`);
 const listFile = path.join(OUT_DIR, 'frames.txt');
 fs.writeFileSync(listFile, list.join('\n'));
+const silent = voice ? path.join(OUT_DIR, 'video-silent.mp4') : OUTPUT;
 execFileSync('ffmpeg', [
   '-loglevel', 'error', '-y',
   '-f', 'concat', '-safe', '0', '-i', listFile,
   '-vf', 'fps=30,scale=1920:1080:flags=lanczos,format=yuv420p,fade=t=in:st=0:d=0.4',
   '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-movflags', '+faststart',
-  OUTPUT,
+  silent,
 ]);
-console.log(`\n${frames.length} fotogramas → ${OUTPUT}`);
+
+// ---------- 9. Audio: locución + música con "ducking" ----------
+if (voice) {
+  const t0v = frames[0].t;
+  const total = stopWall - t0v;
+  const inputs = ['-i', silent];
+  const chains = [];
+  spoken.forEach((sp, i) => {
+    inputs.push('-i', path.join(VOICE_DIR, `${sp.name}.wav`));
+    const ms = Math.max(0, Math.round((sp.wall - t0v) * 1000));
+    chains.push(`[${i + 1}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=${ms}|${ms}[v${i}]`);
+  });
+  const vin = spoken.map((_, i) => `[v${i}]`).join('');
+  chains.push(`${vin}amix=inputs=${spoken.length}:normalize=0:dropout_transition=0,volume=1.6[voice]`);
+  chains.push(`[voice]apad=whole_dur=${total.toFixed(2)},asplit=2[vk][vm]`); // sidechaincompress termina con su entrada más corta
+  const hasMusic = fs.existsSync(path.join(VOICE_DIR, 'music.wav'));
+  if (hasMusic) {
+    inputs.push('-i', path.join(VOICE_DIR, 'music.wav'));
+    const mi = spoken.length + 1;
+    chains.push(`[${mi}:a]aresample=48000,atrim=0:${total.toFixed(2)},afade=t=out:st=${(total - 1.8).toFixed(2)}:d=1.8,volume=0.13[mus]`);
+    chains.push(`[mus][vk]sidechaincompress=threshold=0.015:ratio=6:attack=25:release=450[duck]`);
+    chains.push(`[duck][vm]amix=inputs=2:normalize=0:duration=longest,loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000[aout]`);
+  } else {
+    chains.push(`[vm]anullsink;[vk]alimiter=limit=0.95[aout]`);
+  }
+  execFileSync('ffmpeg', [
+    '-loglevel', 'error', '-y', ...inputs,
+    '-filter_complex', chains.join(';'),
+    '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart',
+    OUTPUT,
+  ]);
+  console.log('Locución:', spoken.map((sp) => `${sp.name}@${(sp.wall - t0v).toFixed(2)}s`).join(', '));
+}
+console.log(`\n${frames.length} fotogramas → ${OUTPUT} (inicio de captura ${(frames[0].t - t0 / 1000).toFixed(2)} s tras el arranque)`);

@@ -111,3 +111,19 @@ npm run icons
 ```
 
 `npm test` carga la extensión en Chromium sin interfaz, simula una ficha de Idealista y un servidor de Gemini, y comprueba lo siguiente: la decoración automática, que se omiten los planos, la alternativa de modelo, el chip y el comparador, la caché (también entre tamaños), el cambio de estilo, la clave inválida, y que el popup y las opciones cargan sin errores. Necesita Node 18 o posterior y Playwright con Chromium.
+
+## Vídeo demo
+
+`npm run demo` graba un vídeo promocional de unos 35 segundos en 1080p (`dist/reimagina-tu-casa-demo.mp4`). Se graba la extensión real en Chromium, con una ficha de inmueble simulada y fotos ilustradas: no gasta API.
+
+Para la locución y la música de fondo, primero se genera el audio con [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), un modelo de voz neuronal que funciona en local:
+
+```bash
+pip install kokoro-onnx soundfile
+```
+
+```bash
+python tests/demo/voice.py tests/demo/out/voice kokoro-v1.0.onnx voices-v1.0.bin ef_dora 40
+```
+
+Los textos están en `tests/demo/voice.py`. Las voces en español son `ef_dora` (femenina), `em_alex` y `em_santa` (masculinas). Si existe `tests/demo/out/voice/voice.json`, `npm run demo` ajusta cada escena a la duración de su frase y mezcla la voz con la música, que baja de volumen cuando se habla.
