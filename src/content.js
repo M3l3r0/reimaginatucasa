@@ -10,6 +10,8 @@
   const MIN_W = 220;
   const MIN_H = 150;
 
+  // Errores que no se arreglan reintentando: paramos el modo automático en esta página.
+  const STOP_CODES = ['BUDGET', 'QUOTA', 'CREDITS', 'BAD_KEY'];
   let settings = null;
   let budgetHit = false;
   let autoCount = 0;
@@ -338,7 +340,7 @@
       rec.state = 'error';
       rec.error = res.error;
       rec.code = res.code;
-      if (res.code === 'BUDGET' || res.code === 'QUOTA' || res.code === 'BAD_KEY') budgetHit = true;
+      if (STOP_CODES.includes(res.code)) budgetHit = true; // deja de lanzar peticiones automáticas
     }
     refreshUI(rec);
   }
@@ -413,7 +415,7 @@
           <button data-a="forceProcess" class="main">✨ Decorar igualmente</button>`;
       case 'error':
         return `<span class="err" title="${esc(rec.error)}">⚠ ${esc(shorten(rec.error, 70))}</span>
-          ${rec.code === 'NO_KEY' || rec.code === 'BAD_KEY' ? '<button data-a="options" class="main">Opciones</button>' : '<button data-a="retry" class="main">Reintentar</button>'}`;
+          ${rec.code === 'CREDITS' || rec.code === 'QUOTA' ? '<button data-a="billing" class="main">Recargar saldo</button>' : rec.code === 'NO_KEY' || rec.code === 'BAD_KEY' ? '<button data-a="options" class="main">Opciones</button>' : '<button data-a="retry" class="main">Reintentar</button>'}`;
       default:
         return `<button data-a="go" class="main">✨ Reimaginar</button>`;
     }
@@ -486,6 +488,9 @@
         break;
       case 'options':
         send({ type: 'openOptions' });
+        break;
+      case 'billing':
+        window.open('https://aistudio.google.com/', '_blank', 'noopener');
         break;
     }
   });
@@ -754,7 +759,7 @@
     } else if (changes.apiKey || changes.autoMode || changes.maxAutoPerPage || changes.dailyLimit) {
       budgetHit = false;
       for (const rec of recs.values()) {
-        if (rec.state === 'error' && (rec.code === 'NO_KEY' || rec.code === 'BAD_KEY' || rec.code === 'BUDGET')) rec.state = 'idle';
+        if (rec.state === 'error' && (rec.code === 'NO_KEY' || STOP_CODES.includes(rec.code))) rec.state = 'idle';
         if (rec.visible) maybeAuto(rec);
       }
     }

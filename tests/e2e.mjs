@@ -51,6 +51,8 @@ const server = http.createServer((req, res) => {
     const json = JSON.parse(body);
     const key = req.headers['x-goog-api-key'];
     calls.push({ model, key, json });
+    if (key === 'NO-CREDITS')
+      return send(429, { error: { code: 429, message: 'Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing.', status: 'RESOURCE_EXHAUSTED' } });
     if (key !== 'TEST-KEY') return send(400, { error: { message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT' } });
     const img = json.contents[0].parts.find((p) => p.inlineData).inlineData;
     if (json.generationConfig?.responseMimeType === 'application/json') {
@@ -272,6 +274,22 @@ try {
     const decorated = await page.evaluate(() => document.querySelectorAll('img.rtc-decorated').length);
     assert.equal(decorated, 0);
     assert.equal(calls.length, before);
+  });
+
+  await step('saldo prepago agotado → mensaje claro, sin reintentos y sin más peticiones automáticas', async () => {
+    await sw.evaluate(() => chrome.storage.local.set({ apiKey: 'NO-CREDITS', style: 'nordico' }));
+    await page.goto('https://www.idealista.com/inmueble/777/');
+    const box = await page.locator('#p2').boundingBox();
+    await page.mouse.move(box.x + 50, box.y + 50);
+    await page.mouse.move(box.x + 55, box.y + 55);
+    await page.locator('#rtc-root .chip .err').waitFor({ state: 'visible', timeout: 15000 });
+    assert.match(await page.locator('#rtc-root .chip').innerText(), /saldo prepago/);
+    await page.locator('#rtc-root .chip button[data-a="billing"]').waitFor({ state: 'visible' });
+    await page.screenshot({ path: path.join(SHOTS, '6-sin-saldo.png') });
+    await page.waitForTimeout(1500);
+    const n = calls.filter((c) => c.key === 'NO-CREDITS').length;
+    // p1, p2 y p5 (p5 comparte foto con p1) → como mucho 1 petición por foto, sin reintentos
+    assert.ok(n <= 3, `demasiadas peticiones con saldo agotado: ${n}`);
   });
 
   await step('clave inválida → error claro en el chip', async () => {

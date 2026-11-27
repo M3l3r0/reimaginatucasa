@@ -14,6 +14,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function friendly(status, apiStatus, message) {
   if (/API key not valid|API_KEY_INVALID/i.test(message)) return ['API key no válida. Revísala en Opciones.', 'BAD_KEY'];
+  // Facturación prepago de Google AI Studio sin saldo (puede llegar como 429, 403 o 400).
+  if (/prepay|prepaid|credits?\b.{0,20}\b(depleted|exhausted)|insufficient (credit|balance|funds)/i.test(message)) {
+    return ['Tu saldo prepago de Google AI Studio se ha agotado. Recárgalo en AI Studio → Facturación (Billing) y vuelve a intentarlo.', 'CREDITS'];
+  }
+  if (/billing/i.test(message)) {
+    return ['Tu proyecto de Google no tiene la facturación activa, necesaria para los modelos de imagen. Actívala en AI Studio → Facturación (Billing).', 'QUOTA'];
+  }
   if (status === 403) return [`Acceso denegado por Google: ${message}`, 'FORBIDDEN'];
   if (status === 404) return [`Modelo no disponible para tu clave: ${message}`, 'MODEL_NOT_FOUND'];
   if (status === 429) {
@@ -63,7 +70,7 @@ async function post(settings, model, body, { attempts = 4, timeoutMs = 180000 } 
     } catch {}
     const msg = errJson?.error?.message || res.statusText;
     const [text, code] = friendly(res.status, errJson?.error?.status, msg);
-    const retryable = (res.status === 429 && code !== 'QUOTA') || res.status >= 500;
+    const retryable = !['QUOTA', 'CREDITS', 'BAD_KEY'].includes(code) && (res.status === 429 || res.status >= 500);
     lastErr = new GeminiError(text, { code, status: res.status, retryable });
     lastErr.raw = msg;
     if (!retryable || i === attempts - 1) throw lastErr;

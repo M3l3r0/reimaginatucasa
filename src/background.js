@@ -265,7 +265,7 @@ async function transform(msg, sender) {
                 cls = await classifyImage(settings, { prompt: CLASSIFY_PROMPT, schema: CLASSIFY_SCHEMA, image });
                 await cache.putClass(ident, cls);
               } catch (e) {
-                if (e.code === 'BAD_KEY') throw e;
+                if (['BAD_KEY', 'CREDITS', 'QUOTA'].includes(e.code)) throw e;
                 console.warn('[RTC] Clasificación fallida, se continúa sin ella:', e.message);
               }
             }
